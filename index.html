@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Good Feed — only good things happening in the world</title>
+<meta name="description" content="A social feed that only shows good things happening in the world. Real, verifiable positive stories, refreshed automatically.">
+<meta property="og:title" content="The Good Feed — only good things happening in the world">
+<meta property="og:description" content="Real positive stories from around the globe, refreshed automatically. Built for the poidh bounty: Build a social feed that only shows good things happening in the world.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='%23ffb703'/><circle cx='50' cy='50' r='26' fill='%23fff3d6'/></svg>">
+<style>
+:root{--bg:#fff8ec;--card:#fff;--ink:#2b2118;--muted:#8a7a68;--accent:#e76f51;--sun:#ffb703;--teal:#2a9d8f;--line:#f0e2cc}
+*{box-sizing:border-box;margin:0}
+body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{background:linear-gradient(160deg,#ffb703,#fb8500 55%,#e76f51);color:#fff;padding:44px 20px 34px;text-align:center}
+header .sun{width:64px;height:64px;margin:0 auto 10px;background:radial-gradient(circle,#fff8ec 0 34%,#ffe29a 35% 58%,transparent 59%);border-radius:50%}
+h1{font-size:clamp(30px,7vw,52px);letter-spacing:.5px}
+header p{font-family:system-ui,sans-serif;opacity:.95;max-width:560px;margin:8px auto 0;font-size:16px}
+.bar{position:sticky;top:0;background:rgba(255,248,236,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:5}
+.bar-in{max-width:1080px;margin:auto;padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{font-family:system-ui,sans-serif;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.status{font-family:system-ui,sans-serif;font-size:13px;color:var(--muted);margin-left:auto}
+main{max-width:1080px;margin:auto;padding:26px 16px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 10px rgba(180,120,40,.07)}
+.card:hover{transform:translateY(-2px);transition:.15s}
+.tag{align-self:flex-start;font-family:system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;border-radius:999px;padding:4px 11px}
+.card h2{font-size:21px;line-height:1.3}
+.card p{font-family:system-ui,sans-serif;font-size:15px;color:#55463a;flex:1}
+.meta{font-family:system-ui,sans-serif;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card a.read{font-family:system-ui,sans-serif;font-weight:700;color:var(--accent);text-decoration:none}
+.card a.read:hover{text-decoration:underline}
+.hero{grid-column:1/-1;background:linear-gradient(140deg,#264653,#2a9d8f);color:#fff;border:none}
+.hero p{color:#e8f6f3}.hero .meta{color:#bfe3dd}.hero a.read{color:#ffd166}.hero h2{font-size:clamp(24px,4.5vw,36px)}
+.note{font-family:system-ui,sans-serif;text-align:center;color:var(--muted);padding:34px 10px;font-size:15px}
+footer{max-width:1080px;margin:auto;padding:26px 16px 44px;font-family:system-ui,sans-serif;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+footer a{color:var(--accent)}
+@media(max-width:560px){.status{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="sun"></div>
+  <h1>The Good Feed</h1>
+  <p>Scrolling, but it makes your day better. Only good things happening in the world — real stories, real sources, refreshed automatically.</p>
+</header>
+<div class="bar"><div class="bar-in" id="filters"></div></div>
+<main>
+  <div class="grid" id="feed"><p class="note">Gathering today's good news…</p></div>
+  <p class="note" id="more"></p>
+</main>
+<footer>
+  <p>Stories are sourced live from <a href="https://www.goodnewsnetwork.org/" rel="noopener">Good News Network</a>'s public RSS feed and refresh automatically every 15 minutes; every card links to the original article so you can verify it. No account needed, no tracking.</p>
+  <p style="margin-top:10px">Built for the <a href="https://poidh.xyz/base/bounty/1627" rel="noopener">poidh</a> bounty <em>“Build a social feed that only shows good things happening in the world”</em>. Open source (MIT) — <a href="https://github.com/anjargr/good-news-feed" rel="noopener">github.com/anjargr/good-news-feed</a>.</p>
+</footer>
+<script>
+const FEEDS = [
+  {name:"Good News Network", url:"https://www.goodnewsnetwork.org/feed/"},
+  {name:"Good News Network", url:"https://www.goodnewsnetwork.org/category/news/feed/"}
+];
+const PROXIES = [
+  u => "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(u),
+  u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)
+];
+const CATS = [
+  {id:"all", label:"All good things", color:"#e76f51", match:null},
+  {id:"heroes", label:"Heroes & kindness", color:"#e76f51", match:/hero|kind|compassion|volunteer|rescue|charity|donat|generous|inspiring/i},
+  {id:"animals", label:"Animals", color:"#2a9d8f", match:/animal|dog|cat|wildlife|bird|whale|elephant|pet/i},
+  {id:"earth", label:"Planet", color:"#43aa8b", match:/ocean|climate|solar|forest|earth|environment|recycl|energy|water/i},
+  {id:"science", label:"Science & breakthroughs", color:"#4361ee", match:/science|breakthrough|discovery|research|medical|health|space/i},
+  {id:"kids", label:"Kids & community", color:"#f4a261", match:/kid|child|teacher|school|community|family/i}
+];
+// Curated snapshot (23 Dec 2026) shown instantly and whenever the live feed is unreachable;
+// replaced by live stories as soon as a fetch succeeds.
+const FALLBACK = [{"title": "Ancient Forests Swallowed by the Ocean Have Become ‘Peat Reefs’ Teeming with Marine Life", "link": "https://www.goodnewsnetwork.org/ancient-forests-swallowed-by-the-ocean-have-become-peat-reefs-teeming-with-marine-life/", "date": "2026-12-22T19:30:06Z", "desc": "Ancient forests that grew on the coast of Mozambique thousands of years ago have been found again beneath the sea, where they now teem with marine life at similar levels of biodiversity to coral reefs. The discovery raises the question of h", "categories": ["Science", "Breakthroughs", "Oceans", "Discovery", "Marine Life", "Mozambique"], "source": "Good News Network"}, {"title": "Gold Coins Clinking into Salvation Army Kettles: $1,000 Coin in Springfield, $2,000 in PA", "link": "https://www.goodnewsnetwork.org/gold-coins-clinking-into-salvation-army-kettles-1000-coin-in-springfield-2000-in-pa/", "date": "2026-12-22T16:30:48Z", "desc": "With the price of gold up 50% since 2024, this year’s tradition of anonymously dropping gold coins into Salvation Army kettles is particularly inspiring. Volunteers with the Army at a kettle outside a Hobby Lobby in Cranberry Township, Penn", "categories": ["Inspiring", "Generous", "Money", "Charity", "Donation", "Pennsylvania", "Illinois"], "source": "Good News Network"}, {"title": "A Faint Cry Led Rescuers to Lost Boy Who Survived a Freezing Arizona Mountain Night", "link": "https://www.goodnewsnetwork.org/6-yo-found-alive-after-spending-a-freezing-night-alone-lost-in-the-arizona-high-desert/", "date": "2026-12-22T14:00:55Z", "desc": "A 6-year-old boy who spent a freezing night alone in the rugged Arizona mountains was found alive and smiling by rescuers, after more than 50 people joined an extensive search Genghis Ahmed had become separated from his family during a hike", "categories": ["Heroes", "Volunteer", "Arizona", "Lost", "Mountains", "Kids", "Rescue Stories", "Survival"], "source": "Good News Network"}, {"title": "Three Fifth Graders Raise More Than $4,500 for Their Teacher After Her Husband’s Brain Cancer Diagnosis", "link": "https://www.goodnewsnetwork.org/utah-fifth-graders-hot-chocolate-stand-teacher/", "date": "2026-12-22T13:30:33Z", "desc": "Three fifth graders raised more than $4,500 for their teacher’s family with a hot chocolate stand. On the first day of school at Polk Elementary School in Ogden, Utah, teacher Melissa Port told her class that her husband, Jeremie, had been ", "categories": ["Kids", "Teachers", "Cancer", "Fundraising"], "source": "Good News Network"}, {"title": "New York Becomes Second US City to Ban Surveillance Pricing", "link": "https://www.goodnewsnetwork.org/new-york-becomes-second-us-city-to-ban-surveillance-pricing/", "date": "2026-12-22T12:00:45Z", "desc": "New York City became the second city in the nation to ban ‘personalized’ pricing practices by online retailers after legislation passed in mid-December. Personalized or dynamic pricing is often referred to by critics as ‘surveillance’ prici", "categories": ["Business", "Commerce", "New York City", "Artificial Intelligence", "New York", "Legislation", "Consumers", "Grocery", "Shopping", "Regulations"], "source": "Good News Network"}, {"title": "Good News in History, December 22", "link": "https://www.goodnewsnetwork.org/events061222/", "date": "2026-12-22T08:00:00Z", "desc": "166 years ago today, Giacomo Puccini was born. Considered as the greatest composer of Italian opera in history alongside or perhaps just behind Verdi, his work includes many of the most-performed spectacles in Italian opera, including La Bo", "categories": ["This Day In History", "On this day"], "source": "Good News Network"}, {"title": "Solar Panels Power Ohio Water Treatment Plant While Floating on its Reservoir", "link": "https://www.goodnewsnetwork.org/solar-panels-power-ohio-water-treatment-plant-while-floating-on-its-reservoir/", "date": "2026-12-21T19:30:28Z", "desc": "Clearing two hurdles in one jump, an Ohio city has reined in a water utility’s power consumption with a floating solar panel array on its reservoir. Generating the same amount of power with half the land as a conventional solar farm, the 2 ", "categories": ["USA", "Good Ideas", "Water", "Power", "Ohio", "Electricity", "Solar", "Land"], "source": "Good News Network"}, {"title": "Singing Amazon Driver Receives More than $5,000 After Viral Video", "link": "https://www.goodnewsnetwork.org/singing-amazon-driver-amos-jackson-5170-christmas-surprise/", "date": "2026-12-21T16:40:35Z", "desc": "The Amazon driver whose Christmas carol rang out from a Georgia family’s doorbell camera has received more than $5,170 from the family and strangers who were touched by his song. Richard and Natasha Dunn, along with their daughter, Bailey, ", "categories": ["USA", "Inspiring", "Video", "Christmas", "Family"], "source": "Good News Network"}, {"title": "Barber’s Custom Hairpieces Help Over 200 Kids Reclaim Confidence After Injuries", "link": "https://www.goodnewsnetwork.org/barbers-custom-hairpieces-help-over-200-kids-reclaim-confidence-after-injuries/", "date": "2026-12-21T16:30:17Z", "desc": "A barber in Brazil is helping children find the confidence to face the world again, one custom hairpiece at a time. Behind the chair and scissors for 9 years down in São Paulo, Francisco Oliveira has been creating custom hair prostheses for", "categories": ["Heroes", "Kids", "Children", "Fires", "Small Business", "Compassion", "Kindness", "Brazil"], "source": "Good News Network"}, {"title": "Prague Reproduces Kindergarten Christmas Drawings as Festive Lights–12 in All", "link": "https://www.goodnewsnetwork.org/prague-reproduces-kindergarten-christmas-drawings-as-festive-lights-12-in-all/", "date": "2026-12-21T14:00:49Z", "desc": "Christmas decorations that faithfully replicated the drawings of kindergarteners are lighting up the streets of Prague’s third district. Seven new designs joined five installations introduced last year, continuing a project that gives the d", "categories": ["Kids", "Children", "Urban", "Cute", "Czech", "Good Ideas", "Creativity", "Christmas"], "source": "Good News Network"}];
+let stories = FALLBACK.map(s=>({...s, date:new Date(s.date)})), active = "all";
+
+const strip = h => { const d=document.createElement("div"); d.innerHTML=h||""; return d.textContent.replace(/\s+/g," ").trim(); };
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function ago(d){ const s=(Date.now()-d)/1e3; if(s<3600) return Math.max(1,Math.round(s/60))+"m ago"; if(s<86400) return Math.round(s/3600)+"h ago"; return Math.round(s/86400)+"d ago"; }
+function catOf(item){ const t=(item.categories||[]).join(" ")+" "+item.title; return CATS.slice(1).find(c=>c.match.test(t)) || CATS[1]; }
+
+async function fetchFeed(feed){
+  // 1) rss2json (JSON)
+  try{
+    const r = await fetch(PROXIES[0](feed.url)); const j = await r.json();
+    if(j.status==="ok" && j.items?.length) return j.items.map(i=>({title:i.title,link:i.link,date:new Date(i.pubDate.replace(" ","T")+"Z"),desc:strip(i.description),categories:i.categories||[],source:feed.name}));
+  }catch(e){}
+  // 2) raw RSS through a CORS proxy, parsed locally
+  try{
+    const r = await fetch(PROXIES[1](feed.url)); const xml = await r.text();
+    const doc = new DOMParser().parseFromString(xml,"text/xml");
+    return [...doc.querySelectorAll("item")].map(i=>({
+      title:i.querySelector("title")?.textContent||"",
+      link:i.querySelector("link")?.textContent||"",
+      date:new Date(i.querySelector("pubDate")?.textContent||Date.now()),
+      desc:strip(i.querySelector("description")?.textContent||""),
+      categories:[...i.querySelectorAll("category")].map(c=>c.textContent),
+      source:feed.name
+    })).filter(i=>i.title&&i.link);
+  }catch(e){ return []; }
+}
+
+async function load(){
+  const results = await Promise.all(FEEDS.map(fetchFeed));
+  const seen = new Set(); const merged = [];
+  for(const list of results) for(const s of list){ if(!seen.has(s.link)){ seen.add(s.link); merged.push(s); } }
+  merged.sort((a,b)=>b.date-a.date);
+  if(merged.length){ stories = merged; }
+  render();
+  document.getElementById("status").textContent = merged.length
+    ? stories.length+" stories · updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · auto-refreshes"
+    : stories.length+" stories · showing latest snapshot, retrying live feed";
+}
+
+function render(){
+  const cat = CATS.find(c=>c.id===active);
+  const list = active==="all" ? stories : stories.filter(s=>catOf(s).id===active);
+  const feed = document.getElementById("feed");
+  if(!list.length){ feed.innerHTML = '<p class="note">No stories in this corner yet — try another filter.</p>'; return; }
+  feed.innerHTML = list.map((s,i)=>{
+    const c = catOf(s);
+    return `<article class="card${i===0&&active==="all"?" hero":""}">
+      <span class="tag" style="background:${c.color}">${esc(c.label)}</span>
+      <h2>${esc(s.title)}</h2>
+      <p>${esc(s.desc.slice(0,240))}${s.desc.length>240?"…":""}</p>
+      <div class="meta"><span>${esc(s.source)}</span><span>${ago(s.date)} · ${s.date.toLocaleDateString([], {month:"short",day:"numeric",year:"numeric"})}</span></div>
+      <a class="read" href="${esc(s.link)}" target="_blank" rel="noopener">Read the original story →</a>
+    </article>`;
+  }).join("");
+  document.getElementById("more").textContent = "That's the good stuff for now. New stories land here automatically — bookmark it and come back tomorrow morning.";
+}
+
+document.getElementById("filters").innerHTML =
+  CATS.map(c=>`<button class="chip${c.id==="all"?" on":""}" data-id="${c.id}">${c.label}</button>`).join("") +
+  '<span class="status" id="status">Loading…</span>';
+document.getElementById("filters").addEventListener("click", e=>{
+  const b = e.target.closest(".chip"); if(!b) return;
+  active = b.dataset.id;
+  document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on", x===b));
+  render();
+});
+render();
+load();
+setInterval(load, 15*60*1000); // auto-refresh every 15 minutes
+</script>
+</body>
+</html>
